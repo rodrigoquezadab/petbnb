@@ -1,0 +1,12 @@
+# Originales de WhatsApp: no se publican (incluyen imágenes descartadas)
+Imagenes/
+
+# Documento interno con datos del equipo
+CONTEXTO_PETBNB.md
+
+# Configuración local de Claude
+.claude/
+
+node_modules/
+.DS_Store
+Thumbs.db
