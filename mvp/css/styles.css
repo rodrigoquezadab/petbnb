@@ -120,6 +120,30 @@ a { color: inherit; text-decoration: none; }
 .tag { background: #fff0f0; color: var(--brand-dark); font-size: .75rem; padding: 3px 10px; border-radius: 999px; }
 .price strong { font-size: 1.05rem; }
 
+/* ---------- Experiencias ---------- */
+.reviews-filter { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+.chip {
+  border: 1px solid #ddd; background: #fff; border-radius: 999px;
+  padding: 8px 16px; font: inherit; font-size: .9rem; cursor: pointer;
+}
+.chip[aria-selected="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.reviews { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 24px; }
+.review {
+  background: var(--card); border-radius: var(--radius); padding: 22px;
+  box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 12px;
+}
+.review-head { display: flex; align-items: center; gap: 12px; }
+.avatar {
+  width: 46px; height: 46px; border-radius: 50%; flex: none;
+  display: grid; place-items: center; font-weight: 700; color: #fff;
+}
+.review-head h3 { margin: 0; font-size: 1rem; }
+.review-head p { margin: 2px 0 0; color: var(--muted); font-size: .85rem; }
+.stars { color: var(--brand); letter-spacing: 2px; }
+.review blockquote { margin: 0; line-height: 1.55; }
+.review-foot { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: .85rem; margin-top: auto; }
+.badge { background: #f2f2f2; padding: 3px 10px; border-radius: 999px; font-size: .75rem; color: var(--ink); }
+
 .footer { text-align: center; color: var(--muted); padding: 48px 16px; border-top: 1px solid #eee; margin-top: 64px; }
 
 /* ---------- Responsive ---------- */
