@@ -2,11 +2,25 @@
 
 Plataforma para conectar a dueños de mascotas con anfitriones que cuidan mascotas en su casa.
 
+## Líneas de negocio
+
+La idea es reunir todo lo de mascotas en un solo lugar:
+
+| Servicio | Estado |
+| --- | --- |
+| Alojamiento con anfitriones | MVP |
+| Adopción (refugios y fundaciones) | Próximamente |
+| Clínicas veterinarias | Próximamente |
+| Venta de alimentos y accesorios | Próximamente |
+| Paseo de mascotas | Próximamente |
+| Plazas con caniles | Próximamente |
+
 ## MVP (fase 0)
 
 Prototipo estático en HTML, CSS y JavaScript, ubicado en [`mvp/`](mvp/). Incluye:
 
 - un carrusel publicitario en la portada;
+- una sección con todos los servicios del plan de negocios;
 - un buscador con filtro por lugar (sin importar tildes), fechas y tipo de mascota;
 - alojamientos de ejemplo;
 - experiencias de usuarios ficticias, filtrables por rol.
