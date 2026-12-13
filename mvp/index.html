@@ -4,12 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>PetBnB · Tu mascota en las mejores manos</title>
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
 
   <header class="topbar">
-    <a href="#" class="logo" aria-label="PetBnB inicio">
+    <a href="./" class="logo" aria-label="PetBnB, recargar inicio">
       <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 28s-11-7.2-11-15A6 6 0 0 1 16 9a6 6 0 0 1 11 4c0 7.8-11 15-11 15z"/></svg>
       <span>petbnb</span>
     </a>
@@ -27,9 +28,9 @@
     <!-- Carrusel publicitario -->
     <section class="carousel" aria-roledescription="carrusel" aria-label="Publicidad PetBnB">
       <div class="carousel-track" id="carouselTrack"></div>
-      <button class="carousel-btn prev" id="prevBtn" aria-label="Anterior">&#10094;</button>
-      <button class="carousel-btn next" id="nextBtn" aria-label="Siguiente">&#10095;</button>
-      <div class="carousel-dots" id="carouselDots" role="tablist"></div>
+      <button type="button" class="carousel-btn prev" id="prevBtn" aria-label="Anterior">&#10094;</button>
+      <button type="button" class="carousel-btn next" id="nextBtn" aria-label="Siguiente">&#10095;</button>
+      <div class="carousel-dots" id="carouselDots" role="group" aria-label="Elegir anuncio"></div>
     </section>
 
     <!-- Buscador -->
@@ -78,7 +79,7 @@
         <article class="step">
           <div class="step-num">3</div>
           <h3>Reserva</h3>
-          <p>Deja a tu mascota tranquilo y evalúa la experiencia al volver.</p>
+          <p>Deja a tu mascota tranquila y evalúa la experiencia al volver.</p>
         </article>
       </div>
     </section>
@@ -86,7 +87,7 @@
     <!-- Alojamientos de ejemplo -->
     <section class="section" id="alojamientos">
       <h2>Alojamientos destacados</h2>
-      <p class="muted" id="resultsInfo">Datos de ejemplo del MVP.</p>
+      <p class="muted" id="resultsInfo" aria-live="polite">Datos de ejemplo del MVP.</p>
       <div class="cards" id="cards"></div>
     </section>
 
@@ -94,10 +95,10 @@
     <section class="section" id="experiencias">
       <h2>Experiencias de nuestra comunidad</h2>
       <p class="muted">Testimonios ficticios de ejemplo para el MVP.</p>
-      <div class="reviews-filter" role="tablist" aria-label="Filtrar experiencias">
-        <button class="chip" data-filtro="" aria-selected="true">Todas</button>
-        <button class="chip" data-filtro="huesped" aria-selected="false">Dueños de mascotas</button>
-        <button class="chip" data-filtro="anfitrion" aria-selected="false">Anfitriones</button>
+      <div class="reviews-filter" role="group" aria-label="Filtrar experiencias">
+        <button type="button" class="chip" data-filtro="" aria-pressed="true">Todas</button>
+        <button type="button" class="chip" data-filtro="huesped" aria-pressed="false">Dueños de mascotas</button>
+        <button type="button" class="chip" data-filtro="anfitrion" aria-pressed="false">Anfitriones</button>
       </div>
       <div class="reviews" id="reviews"></div>
     </section>

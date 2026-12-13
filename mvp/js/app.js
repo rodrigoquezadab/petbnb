@@ -1,3 +1,14 @@
+// ---------- Utilidades ----------
+// Escapa texto antes de insertarlo con innerHTML (evita XSS cuando los datos vengan del backend)
+const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Minúsculas y sin tildes, para que "vina" encuentre "Viña"
+const normalizar = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+// Fecha local en formato AAAA-MM-DD (el de <input type="date">)
+const hoyISO = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
 // ---------- Carrusel publicitario ----------
 const ANUNCIOS = [
   { src: 'img/san-bernardo.jpeg',    alt: 'Familia con su San Bernardo' },
@@ -17,6 +28,7 @@ function iniciarCarrusel() {
   const carousel = track.parentElement;
   let actual = 0;
   let timer = null;
+  const sinMovimiento = matchMedia('(prefers-reduced-motion: reduce)');
 
   ANUNCIOS.forEach((a, i) => {
     const slide = document.createElement('div');
@@ -24,12 +36,12 @@ function iniciarCarrusel() {
     slide.setAttribute('role', 'group');
     slide.setAttribute('aria-label', `${i + 1} de ${ANUNCIOS.length}`);
     slide.innerHTML = `
-      <div class="slide-bg" style="background-image:url('${a.src}')"></div>
-      <img src="${a.src}" alt="${a.alt}" ${i === 0 ? '' : 'loading="lazy"'}>`;
+      <div class="slide-bg" style="background-image:url('${esc(a.src)}')"></div>
+      <img src="${esc(a.src)}" alt="${esc(a.alt)}" ${i === 0 ? '' : 'loading="lazy"'}>`;
     track.appendChild(slide);
 
     const dot = document.createElement('button');
-    dot.setAttribute('role', 'tab');
+    dot.type = 'button';
     dot.setAttribute('aria-label', `Ir al anuncio ${i + 1}`);
     dot.addEventListener('click', () => { irA(i); reiniciar(); });
     dots.appendChild(dot);
@@ -38,25 +50,32 @@ function iniciarCarrusel() {
   function irA(i) {
     actual = (i + ANUNCIOS.length) % ANUNCIOS.length;
     track.style.transform = `translateX(-${actual * 100}%)`;
-    [...dots.children].forEach((d, j) => d.setAttribute('aria-selected', j === actual));
+    [...dots.children].forEach((d, j) => j === actual ? d.setAttribute('aria-current', 'true') : d.removeAttribute('aria-current'));
   }
   const siguiente = () => irA(actual + 1);
   const anterior = () => irA(actual - 1);
 
+  const pausar = () => clearInterval(timer);
+  // No avanza solo si el usuario pidió reducir el movimiento
   function reiniciar() {
-    clearInterval(timer);
-    timer = setInterval(siguiente, INTERVALO_MS);
+    pausar();
+    if (!sinMovimiento.matches) timer = setInterval(siguiente, INTERVALO_MS);
   }
 
   document.getElementById('nextBtn').addEventListener('click', () => { siguiente(); reiniciar(); });
   document.getElementById('prevBtn').addEventListener('click', () => { anterior(); reiniciar(); });
 
-  // Pausa al pasar el mouse
-  carousel.addEventListener('mouseenter', () => clearInterval(timer));
-  carousel.addEventListener('mouseleave', reiniciar);
+  // Pausa al pasar el mouse o al enfocar un control del carrusel
+  carousel.addEventListener('mouseenter', pausar);
+  carousel.addEventListener('mouseleave', () => { if (!carousel.contains(document.activeElement)) reiniciar(); });
+  carousel.addEventListener('focusin', pausar);
+  carousel.addEventListener('focusout', e => { if (!carousel.contains(e.relatedTarget)) reiniciar(); });
+  sinMovimiento.addEventListener('change', reiniciar);
 
-  // Teclado
+  // Teclado: no interfiere cuando se escribe en un campo
   document.addEventListener('keydown', e => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (e.target.closest('input, select, textarea, [contenteditable]')) return;
     if (e.key === 'ArrowRight') { siguiente(); reiniciar(); }
     if (e.key === 'ArrowLeft') { anterior(); reiniciar(); }
   });
@@ -76,14 +95,23 @@ function iniciarCarrusel() {
 }
 
 // ---------- Alojamientos de ejemplo ----------
+// ocupado: rangos [desde, hasta] (inclusive) en que el anfitrión no recibe mascotas
 const ALOJAMIENTOS = [
-  { titulo: 'Casa con patio grande', comuna: 'La Florida, Santiago', mascotas: ['perro'], precio: 15000, nota: 4.9, emoji: '🐕', color: '#ffe8d6' },
-  { titulo: 'Depto tranquilo para gatos', comuna: 'Providencia, Santiago', mascotas: ['gato'], precio: 12000, nota: 4.8, emoji: '🐈', color: '#e3f2fd' },
+  { titulo: 'Casa con patio grande', comuna: 'La Florida, Santiago', mascotas: ['perro'], precio: 15000, nota: 4.9, emoji: '🐕', color: '#ffe8d6',
+    ocupado: [['2026-12-20', '2027-01-03']] },
+  { titulo: 'Depto tranquilo para gatos', comuna: 'Providencia, Santiago', mascotas: ['gato'], precio: 12000, nota: 4.8, emoji: '🐈', color: '#e3f2fd',
+    ocupado: [['2027-01-15', '2027-01-31']] },
   { titulo: 'Parcela con espacio libre', comuna: 'Colina, Santiago', mascotas: ['perro', 'gato'], precio: 18000, nota: 4.7, emoji: '🌳', color: '#e8f5e9' },
   { titulo: 'Experta en aves y exóticos', comuna: 'Viña del Mar', mascotas: ['ave', 'exotico'], precio: 14000, nota: 5.0, emoji: '🦜', color: '#fff8e1' },
-  { titulo: 'Cuidado de razas grandes', comuna: 'Puente Alto, Santiago', mascotas: ['perro'], precio: 20000, nota: 4.6, emoji: '🐾', color: '#fce4ec' },
+  { titulo: 'Cuidado de razas grandes', comuna: 'Puente Alto, Santiago', mascotas: ['perro'], precio: 20000, nota: 4.6, emoji: '🐾', color: '#fce4ec',
+    ocupado: [['2026-12-24', '2026-12-26'], ['2027-02-01', '2027-02-28']] },
   { titulo: 'Acuarios y peces', comuna: 'Concepción', mascotas: ['exotico'], precio: 10000, nota: 4.9, emoji: '🐠', color: '#e0f7fa' },
 ];
+
+const MASCOTA_TXT = { perro: 'Perro', gato: 'Gato', ave: 'Ave', exotico: 'Exótico' };
+
+// ¿El alojamiento está libre entre ini y fin? (fechas AAAA-MM-DD, se comparan como texto)
+const disponible = (a, ini, fin) => !ini || !(a.ocupado || []).some(([o1, o2]) => ini <= o2 && fin >= o1);
 
 const clp = n => n.toLocaleString('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 });
 
@@ -91,14 +119,14 @@ function renderCards(lista) {
   const cont = document.getElementById('cards');
   cont.innerHTML = lista.map(a => `
     <article class="card">
-      <div class="card-img" style="background:${a.color}">${a.emoji}</div>
+      <div class="card-img" style="background:${esc(a.color)}" aria-hidden="true">${esc(a.emoji)}</div>
       <div class="card-body">
-        <h3>${a.titulo}</h3>
-        <p class="meta">${a.comuna}</p>
-        <div class="tags">${a.mascotas.map(m => `<span class="tag">${m}</span>`).join('')}</div>
+        <h3>${esc(a.titulo)}</h3>
+        <p class="meta">${esc(a.comuna)}</p>
+        <div class="tags">${a.mascotas.map(m => `<span class="tag">${esc(MASCOTA_TXT[m] || m)}</span>`).join('')}</div>
         <div class="row">
           <span class="price"><strong>${clp(a.precio)}</strong> / noche</span>
-          <span>★ ${a.nota.toFixed(1)}</span>
+          <span aria-label="Nota ${a.nota.toFixed(1)} de 5">★ ${a.nota.toFixed(1)}</span>
         </div>
       </div>
     </article>`).join('') || '<p class="muted">No hay alojamientos con esos filtros.</p>';
@@ -107,16 +135,36 @@ function renderCards(lista) {
 function iniciarBuscador() {
   const form = document.getElementById('searchForm');
   const info = document.getElementById('resultsInfo');
+  const desde = form.elements.desde;
+  const hasta = form.elements.hasta;
+
+  // No se puede llegar antes de hoy ni salir antes de llegar
+  desde.min = hoyISO();
+  hasta.min = desde.min;
+  const validarFechas = () => {
+    hasta.min = desde.value || desde.min;
+    hasta.setCustomValidity(desde.value && hasta.value && hasta.value < desde.value
+      ? 'La salida debe ser igual o posterior a la llegada.' : '');
+  };
+  desde.addEventListener('change', validarFechas);
+  hasta.addEventListener('change', validarFechas);
+
   form.addEventListener('submit', e => {
     e.preventDefault();
+    validarFechas();
+    if (!form.reportValidity()) return;
     const datos = new FormData(form);
-    const lugar = (datos.get('lugar') || '').trim().toLowerCase();
+    const lugar = normalizar((datos.get('lugar') || '').trim());
     const mascota = datos.get('mascota');
+    // Con una sola fecha se busca disponibilidad para ese día
+    const ini = datos.get('desde') || datos.get('hasta');
+    const fin = datos.get('hasta') || ini;
     const res = ALOJAMIENTOS.filter(a =>
-      (!lugar || a.comuna.toLowerCase().includes(lugar)) &&
-      (!mascota || a.mascotas.includes(mascota)));
+      (!lugar || normalizar(a.comuna).includes(lugar)) &&
+      (!mascota || a.mascotas.includes(mascota)) &&
+      disponible(a, ini, fin));
     renderCards(res);
-    info.textContent = `${res.length} resultado(s) · datos de ejemplo del MVP.`;
+    info.textContent = `${res.length} resultado(s)${ini ? ' disponibles en esas fechas' : ''} · datos de ejemplo del MVP.`;
     document.getElementById('alojamientos').scrollIntoView({ behavior: 'smooth' });
   });
 }
@@ -145,17 +193,17 @@ function renderExperiencias(filtro = '') {
   document.getElementById('reviews').innerHTML = lista.map(e => `
     <article class="review">
       <div class="review-head">
-        <div class="avatar" style="background:${e.color}" aria-hidden="true">${iniciales(e.nombre)}</div>
+        <div class="avatar" style="background:${esc(e.color)}" aria-hidden="true">${esc(iniciales(e.nombre))}</div>
         <div>
-          <h3>${e.nombre}</h3>
-          <p>${e.comuna} · ${e.fecha}</p>
+          <h3>${esc(e.nombre)}</h3>
+          <p>${esc(e.comuna)} · ${esc(e.fecha)}</p>
         </div>
       </div>
-      <div class="stars" aria-label="${e.nota} de 5 estrellas">${'★'.repeat(e.nota)}${'☆'.repeat(5 - e.nota)}</div>
-      <blockquote>“${e.texto}”</blockquote>
+      <div class="stars" role="img" aria-label="${e.nota} de 5 estrellas">${'★'.repeat(e.nota)}${'☆'.repeat(5 - e.nota)}</div>
+      <blockquote>“${esc(e.texto)}”</blockquote>
       <div class="review-foot">
-        <span>${e.mascota}</span>
-        <span class="badge">${ROL_TXT[e.rol]}</span>
+        <span>${esc(e.mascota)}</span>
+        <span class="badge">${esc(ROL_TXT[e.rol])}</span>
       </div>
     </article>`).join('');
 }
@@ -163,7 +211,7 @@ function renderExperiencias(filtro = '') {
 function iniciarFiltroExperiencias() {
   const chips = document.querySelectorAll('.reviews-filter .chip');
   chips.forEach(chip => chip.addEventListener('click', () => {
-    chips.forEach(c => c.setAttribute('aria-selected', c === chip));
+    chips.forEach(c => c.setAttribute('aria-pressed', c === chip));
     renderExperiencias(chip.dataset.filtro);
   }));
 }

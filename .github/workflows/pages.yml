@@ -1,4 +1,6 @@
-name: Deploy MVP a GitHub Pages
+# Publica la carpeta mvp/ en GitHub Pages en cada push a main.
+# Requiere: Settings → Pages → Source: "GitHub Actions".
+name: Publicar MVP en GitHub Pages
 
 on:
   push:
@@ -22,9 +24,13 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - name: Preparar sitio (sin el servidor local)
+        run: |
+          mkdir _site
+          cp -r mvp/index.html mvp/css mvp/js mvp/img _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: mvp
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v4

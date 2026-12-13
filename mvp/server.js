@@ -12,9 +12,15 @@ const TIPOS = {
 };
 
 http.createServer((req, res) => {
-  const url = decodeURIComponent(req.url.split('?')[0]);
-  const file = path.normalize(path.join(ROOT, url === '/' ? 'index.html' : url));
-  if (!file.startsWith(ROOT)) { res.writeHead(403); return res.end(); }
+  let url;
+  try {
+    url = decodeURIComponent(req.url.split('?')[0]);
+  } catch {
+    res.writeHead(400); return res.end('Solicitud inválida');
+  }
+  const file = path.join(ROOT, url === '/' ? 'index.html' : url);
+  // Solo archivos dentro de ROOT (con separador, para no aceptar carpetas hermanas como "mvp-x")
+  if (!file.startsWith(ROOT + path.sep)) { res.writeHead(403); return res.end(); }
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404); return res.end('No encontrado'); }
     res.writeHead(200, { 'Content-Type': TIPOS[path.extname(file)] || 'application/octet-stream' });
