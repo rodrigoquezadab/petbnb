@@ -39,7 +39,8 @@
     </a>
     <nav class="nav" aria-label="Principal">
       <a href="#servicios">Servicios</a>
-      <a href="#alojamientos">Alojamientos</a>
+      <a href="mapa.html">Mapa</a>
+      <a href="#alojamientos">Cuidadores</a>
       <a href="veterinarias.html">Veterinarias</a>
       <a href="#experiencias">Experiencias</a>
     </nav>
@@ -63,15 +64,22 @@
     <section class="search-wrap" id="buscar">
       <form class="search" id="searchForm">
         <label>
+          <span>Servicio</span>
+          <select name="servicio">
+            <option value="hospedaje">🏠 Hospedaje</option>
+            <option value="visita">🥣 Visita a domicilio</option>
+          </select>
+        </label>
+        <label>
           <span>Dónde</span>
           <input type="text" name="lugar" placeholder="Comuna o ciudad">
         </label>
         <label>
-          <span>Llegada</span>
+          <span>Desde</span>
           <input type="date" name="desde">
         </label>
         <label>
-          <span>Salida</span>
+          <span>Hasta</span>
           <input type="date" name="hasta">
         </label>
         <label>
@@ -106,9 +114,10 @@
         <article class="pillar">
           <div class="service-icon" style="background:#ffe8d6" aria-hidden="true">🏡</div>
           <h3>Cuidado</h3>
-          <p>Quien la cuide, como en casa.</p>
+          <p>En casa del cuidador o en la tuya.</p>
           <ul>
-            <li><a href="#alojamientos">Hospedaje en casa de anfitrión</a> <span class="status status-on">Disponible</span></li>
+            <li><a href="#buscar" data-servicio="hospedaje">Hospedaje en casa de anfitrión</a> <span class="status status-on">Disponible</span></li>
+            <li><a href="#buscar" data-servicio="visita">Visitas a domicilio: comida, agua y compañía</a> <span class="status status-on">Disponible</span></li>
             <li>Guardería de día <span class="status">Pronto</span></li>
             <li>Paseos <span class="status">Pronto</span></li>
           </ul>
@@ -119,6 +128,7 @@
           <p>Encuentra ayuda rápido y no olvides sus vacunas.</p>
           <ul>
             <li><a href="veterinarias.html">Directorio de veterinarias</a> <span class="status status-on">Disponible</span></li>
+            <li><a href="mapa.html">Mapa de servicios</a> <span class="status status-on">Disponible</span></li>
             <li>Ficha de tu mascota y recordatorio de vacunas <span class="status">Pronto</span></li>
           </ul>
         </article>
@@ -167,7 +177,7 @@
 
     <!-- Alojamientos de ejemplo -->
     <section class="section" id="alojamientos">
-      <h2>Alojamientos destacados</h2>
+      <h2>Cuidadores destacados</h2>
       <p class="muted" id="resultsInfo" aria-live="polite">Datos de ejemplo del MVP.</p>
       <div class="cards" id="cards"></div>
     </section>
@@ -191,6 +201,7 @@
   </footer>
 
   <script src="js/preferencias.js"></script>
+  <script src="js/datos-cuidadores.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

@@ -138,42 +138,40 @@ function iniciarCarrusel() {
   reiniciar();
 }
 
-// ---------- Alojamientos de ejemplo ----------
-// ocupado: rangos [desde, hasta] (inclusive) en que el anfitrión no recibe mascotas
-const ALOJAMIENTOS = [
-  { titulo: 'Casa con patio grande', comuna: 'La Florida, Santiago', mascotas: ['perro'], precio: 15000, nota: 4.9, emoji: '🐕', color: '#ffe8d6',
-    ocupado: [['2026-12-20', '2027-01-03']] },
-  { titulo: 'Depto tranquilo para gatos', comuna: 'Providencia, Santiago', mascotas: ['gato'], precio: 12000, nota: 4.8, emoji: '🐈', color: '#e3f2fd',
-    ocupado: [['2027-01-15', '2027-01-31']] },
-  { titulo: 'Parcela con espacio libre', comuna: 'Colina, Santiago', mascotas: ['perro', 'gato'], precio: 18000, nota: 4.7, emoji: '🌳', color: '#e8f5e9' },
-  { titulo: 'Experta en aves y exóticos', comuna: 'Viña del Mar', mascotas: ['ave', 'exotico'], precio: 14000, nota: 5.0, emoji: '🦜', color: '#fff8e1' },
-  { titulo: 'Cuidado de razas grandes', comuna: 'Puente Alto, Santiago', mascotas: ['perro'], precio: 20000, nota: 4.6, emoji: '🐾', color: '#fce4ec',
-    ocupado: [['2026-12-24', '2026-12-26'], ['2027-02-01', '2027-02-28']] },
-  { titulo: 'Acuarios y peces', comuna: 'Concepción', mascotas: ['exotico'], precio: 10000, nota: 4.9, emoji: '🐠', color: '#e0f7fa' },
-];
+// ---------- Cuidadores ----------
+// Los datos están en js/datos-cuidadores.js
 
-const MASCOTA_TXT = { perro: 'Perro', gato: 'Gato', ave: 'Ave', exotico: 'Exótico' };
-
-// ¿El alojamiento está libre entre ini y fin? (fechas AAAA-MM-DD, se comparan como texto)
+// ¿El cuidador está libre entre ini y fin? (fechas AAAA-MM-DD, se comparan como texto)
 const disponible = (a, ini, fin) => !ini || !(a.ocupado || []).some(([o1, o2]) => ini <= o2 && fin >= o1);
 
 const clp = n => n.toLocaleString('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 });
 
-function renderCards(lista) {
+// servicio: el elegido en el buscador; sin filtro se muestra el precio de cada servicio que ofrece
+function renderCards(lista, servicio = '') {
   const cont = document.getElementById('cards');
-  cont.innerHTML = lista.map(a => `
+  cont.innerHTML = lista.map(a => {
+    const precios = Object.entries(a.servicios)
+      .filter(([s]) => !servicio || s === servicio)
+      .map(([s, p]) => `<span class="price"><strong>${clp(p)}</strong> / ${s === 'visita' ? 'visita' : 'noche'}</span>`)
+      .join('');
+    return `
     <article class="card">
       <div class="card-img" style="background:${esc(a.color)}" aria-hidden="true">${esc(a.emoji)}</div>
       <div class="card-body">
         <h3>${esc(a.titulo)}</h3>
         <p class="meta">${esc(a.comuna)}</p>
-        <div class="tags">${a.mascotas.map(m => `<span class="tag">${esc(MASCOTA_TXT[m] || m)}</span>`).join('')}</div>
+        <div class="tags">
+          ${Object.keys(a.servicios).map(s => `<span class="tag tag-servicio">${esc(SERVICIO_TXT[s])}</span>`).join('')}
+          ${a.mascotas.map(m => `<span class="tag">${esc(MASCOTA_TXT[m] || m)}</span>`).join('')}
+        </div>
+        ${a.servicios.visita && servicio !== 'hospedaje' ? '<p class="meta visita-detalle">La visita incluye comida, agua, arenero y compañía, con foto al terminar.</p>' : ''}
         <div class="row">
-          <span class="price"><strong>${clp(a.precio)}</strong> / noche</span>
+          <div class="prices">${precios}</div>
           <span aria-label="Nota ${a.nota.toFixed(1)} de 5">★ ${a.nota.toFixed(1)}</span>
         </div>
       </div>
-    </article>`).join('') || '<p class="muted">No hay alojamientos con esos filtros.</p>';
+    </article>`;
+  }).join('') || '<p class="muted">No hay cuidadores con esos filtros.</p>';
 }
 
 function iniciarBuscador() {
@@ -188,7 +186,7 @@ function iniciarBuscador() {
   const validarFechas = () => {
     hasta.min = desde.value || desde.min;
     hasta.setCustomValidity(desde.value && hasta.value && hasta.value < desde.value
-      ? 'La salida debe ser igual o posterior a la llegada.' : '');
+      ? 'La fecha "hasta" debe ser igual o posterior a "desde".' : '');
   };
   desde.addEventListener('change', validarFechas);
   hasta.addEventListener('change', validarFechas);
@@ -200,17 +198,27 @@ function iniciarBuscador() {
     const datos = new FormData(form);
     const lugar = normalizar((datos.get('lugar') || '').trim());
     const mascota = datos.get('mascota');
+    const servicio = datos.get('servicio');
     // Con una sola fecha se busca disponibilidad para ese día
     const ini = datos.get('desde') || datos.get('hasta');
     const fin = datos.get('hasta') || ini;
     const res = ALOJAMIENTOS.filter(a =>
       (!lugar || normalizar(a.comuna).includes(lugar)) &&
       (!mascota || a.mascotas.includes(mascota)) &&
+      (!servicio || servicio in a.servicios) &&
       disponible(a, ini, fin));
-    renderCards(res);
-    info.textContent = `${res.length} resultado(s)${ini ? ' disponibles en esas fechas' : ''} · datos de ejemplo del MVP.`;
+    renderCards(res, servicio);
+    const tipo = servicio === 'visita' ? 'para visitas a domicilio' : 'con hospedaje';
+    info.textContent = `${res.length} cuidador(es) ${tipo}${ini ? ', disponibles en esas fechas' : ''} · datos de ejemplo del MVP.`;
     document.getElementById('alojamientos').scrollIntoView({ behavior: 'smooth' });
   });
+
+  // Enlaces de Servicios que eligen el servicio y muestran los resultados
+  document.querySelectorAll('[data-servicio]').forEach(a => a.addEventListener('click', e => {
+    e.preventDefault();
+    form.elements.servicio.value = a.dataset.servicio;
+    form.requestSubmit();
+  }));
 }
 
 // ---------- Experiencias de usuarios (ficticias) ----------

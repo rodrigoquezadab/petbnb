@@ -94,6 +94,13 @@ thumbs.addEventListener('click', e => {
   pintarFotos();
 });
 
+// Muestra solo los precios de los servicios marcados
+function mostrarPrecios() {
+  const elegidos = [...form.querySelectorAll('[name=servicios]:checked')].map(c => c.value);
+  form.querySelectorAll('[data-para]').forEach(el => { el.hidden = !elegidos.includes(el.dataset.para); });
+}
+form.querySelectorAll('[name=servicios]').forEach(c => c.addEventListener('change', mostrarPrecios));
+
 // Contador de la descripción
 const desc = form.elements.descripcion;
 const contador = document.getElementById('descCount');
@@ -107,7 +114,9 @@ function leerDatos() {
     titulo: (d.get('titulo') || '').trim(),
     comuna: (d.get('comuna') || '').trim(),
     mascotas: d.getAll('mascotas'),
-    precio: Number(d.get('precio')) || null,
+    servicios: d.getAll('servicios'),
+    precio: d.getAll('servicios').includes('hospedaje') ? Number(d.get('precio')) || null : null,
+    precioVisita: d.getAll('servicios').includes('visita') ? Number(d.get('precioVisita')) || null : null,
     descripcion: (d.get('descripcion') || '').trim(),
   };
 }
@@ -120,11 +129,14 @@ try {
     form.elements.titulo.value = b.titulo || '';
     form.elements.comuna.value = b.comuna || '';
     form.elements.precio.value = b.precio || '';
+    form.elements.precioVisita.value = b.precioVisita || '';
+    if (b.servicios?.length) form.querySelectorAll('[name=servicios]').forEach(c => { c.checked = b.servicios.includes(c.value); });
     form.elements.descripcion.value = b.descripcion || '';
     form.querySelectorAll('[name=mascotas]').forEach(c => { c.checked = (b.mascotas || []).includes(c.value); });
   }
 } catch { /* borrador dañado: se ignora */ }
 contar();
+mostrarPrecios();
 
 form.addEventListener('submit', e => {
   e.preventDefault();
@@ -134,7 +146,9 @@ form.addEventListener('submit', e => {
   if (!datos.titulo) faltan.push('el título');
   if (!datos.comuna) faltan.push('la comuna');
   if (!datos.mascotas.length) faltan.push('qué mascotas recibes');
-  if (!datos.precio || datos.precio < 1000) faltan.push('el precio por noche');
+  if (!datos.servicios.length) faltan.push('qué servicio ofreces');
+  if (datos.servicios.includes('hospedaje') && (!datos.precio || datos.precio < 1000)) faltan.push('el precio por noche');
+  if (datos.servicios.includes('visita') && (!datos.precioVisita || datos.precioVisita < 1000)) faltan.push('el precio por visita');
   if (faltan.length) {
     errorBox.textContent = `Falta ${faltan.join(', ')}.`;
     errorBox.hidden = false;
@@ -154,7 +168,9 @@ form.addEventListener('submit', e => {
     <p>Se enviarían <strong>${kb(total)}</strong> en vez de ${kb(pesoOriginal)}: <strong>${ahorroPct}% menos datos</strong>.</p>
     <ul class="pub-summary">
       <li><strong>${esc(datos.titulo)}</strong> · ${esc(datos.comuna)}</li>
-      <li>${datos.mascotas.map(m => esc(MASCOTA_TXT[m] || m)).join(', ')} · $${datos.precio.toLocaleString('es-CL')} / noche</li>
+      <li>${datos.mascotas.map(m => esc(MASCOTA_TXT[m] || m)).join(', ')}</li>
+      ${datos.precio ? `<li>🏠 Hospedaje: $${datos.precio.toLocaleString('es-CL')} / noche</li>` : ''}
+      ${datos.precioVisita ? `<li>🥣 Visita a domicilio: $${datos.precioVisita.toLocaleString('es-CL')} / visita</li>` : ''}
       <li>${fotos.length} foto(s) · ${kb(pesoFotos)}</li>
     </ul>
     <p class="hint">Es un MVP de demostración: todavía no se envía a ningún servidor.</p>`;

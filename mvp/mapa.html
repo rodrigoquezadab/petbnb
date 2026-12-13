@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mapa de servicios · PetBnB</title>
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/styles.css">
+  <script>
+    // Preferencias antes de pintar: tema (oscuro por defecto) y ahorro de datos (navegador o elección guardada)
+    (function () {
+      var d = document.documentElement, c = navigator.connection, tema, ahorro;
+      try { tema = localStorage.getItem('tema'); ahorro = localStorage.getItem('ahorro'); } catch (e) {}
+      d.dataset.theme = tema || 'oscuro';
+      d.dataset.ahorro = ahorro || (c && (c.saveData || /2g/.test(c.effectiveType || '')) ? 'si' : 'no');
+    })();
+  </script>
+</head>
+<body>
+
+  <header class="topbar">
+    <a href="./" class="logo" aria-label="PetBnB, recargar inicio">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 28s-11-7.2-11-15A6 6 0 0 1 16 9a6 6 0 0 1 11 4c0 7.8-11 15-11 15z"/></svg>
+      <span>petbnb</span>
+    </a>
+    <nav class="nav" aria-label="Principal">
+      <a href="./#servicios">Servicios</a>
+      <a href="mapa.html" aria-current="page">Mapa</a>
+      <a href="./#alojamientos">Cuidadores</a>
+      <a href="veterinarias.html">Veterinarias</a>
+      <a href="./#experiencias">Experiencias</a>
+    </nav>
+    <div class="actions">
+      <button type="button" class="theme-btn" id="themeBtn">🌙 Oscuro</button>
+      <a href="publicar.html" class="btn btn-outline"><span class="solo-movil">Publicar</span><span class="solo-escritorio">Hazte anfitrión</span></a>
+      <a href="#" class="btn">Ingresar</a>
+    </div>
+  </header>
+
+  <main class="section mapa-page">
+    <h1 class="page-title">Mapa de servicios</h1>
+
+    <form class="map-filters" id="mapFilters" aria-label="Filtros del mapa">
+      <div class="chips" role="group" aria-label="Servicios">
+        <button type="button" class="chip" data-capa="hospedaje" aria-pressed="true">🏠 Hospedaje</button>
+        <button type="button" class="chip" data-capa="visita" aria-pressed="true">🥣 Visitas</button>
+        <button type="button" class="chip" data-capa="vet" aria-pressed="true">🩺 Veterinarias</button>
+      </div>
+      <div class="map-filters-row">
+        <label>
+          <span>Región</span>
+          <select name="region"></select>
+        </label>
+        <label>
+          <span>Mascota</span>
+          <select name="mascota">
+            <option value="">Cualquiera</option>
+            <option value="perro">Perro</option>
+            <option value="gato">Gato</option>
+            <option value="ave">Ave</option>
+            <option value="exotico">Exótico</option>
+          </select>
+        </label>
+        <label class="check"><input type="checkbox" name="h24"> Vets 24 h</label>
+      </div>
+    </form>
+
+    <div class="mapa-layout">
+      <div class="mapa-wrap">
+        <div id="mapa" class="mapa" aria-label="Mapa"></div>
+        <!-- Con ahorro de datos el mapa no se carga solo: los mapas gastan bastantes datos -->
+        <div class="mapa-ahorro" id="mapaAhorro" hidden>
+          <p>Ahorro de datos activado: el mapa no se cargó.</p>
+          <button type="button" class="btn" id="cargarMapa">Cargar mapa (≈ 300 KB)</button>
+        </div>
+        <button type="button" class="cerca-btn" id="cercaBtn" hidden>📍 Cerca de mí</button>
+      </div>
+      <div class="mapa-lista">
+        <p class="muted" id="mapCount" aria-live="polite"></p>
+        <ul class="lugares" id="lugares"></ul>
+      </div>
+    </div>
+
+    <p class="hint mapa-nota">
+      Los cuidadores aparecen en el centro de su comuna, no en su casa. Las veterinarias, en su dirección
+      según OpenStreetMap; si es aproximada, se indica. Llama antes de ir.
+    </p>
+  </main>
+
+  <footer class="footer">
+    <button type="button" class="ahorro-btn" id="ahorroBtn" aria-pressed="false">📶 Ahorro de datos</button>
+    <p>© 2026 PetBnB · MVP de demostración</p>
+  </footer>
+
+  <script src="js/preferencias.js"></script>
+  <script src="js/datos-cuidadores.js"></script>
+  <script src="js/datos-veterinarias.js"></script>
+  <script src="js/mapa.js"></script>
+</body>
+</html>

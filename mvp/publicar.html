@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Publica tu alojamiento · PetBnB</title>
+  <title>Ofrece tus cuidados · PetBnB</title>
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/styles.css">
   <script>
@@ -25,7 +25,8 @@
     </a>
     <nav class="nav" aria-label="Principal">
       <a href="./#servicios">Servicios</a>
-      <a href="./#alojamientos">Alojamientos</a>
+      <a href="mapa.html">Mapa</a>
+      <a href="./#alojamientos">Cuidadores</a>
       <a href="veterinarias.html">Veterinarias</a>
       <a href="./#experiencias">Experiencias</a>
     </nav>
@@ -36,7 +37,7 @@
   </header>
 
   <main class="section form-page">
-    <h1 class="page-title">Publica tu alojamiento</h1>
+    <h1 class="page-title">Ofrece tus cuidados</h1>
     <p class="muted">Solo lo esencial. Las fotos se achican en tu teléfono antes de subirlas, para gastar pocos datos.</p>
 
     <form id="pubForm" class="pub" novalidate>
@@ -70,9 +71,23 @@
         </div>
       </fieldset>
 
-      <label class="field">
+      <fieldset>
+        <legend>¿Qué ofreces? <small>(uno o ambos)</small></legend>
+        <div class="chips-check">
+          <label><input type="checkbox" name="servicios" value="hospedaje" checked> 🏠 Hospedaje en mi casa</label>
+          <label><input type="checkbox" name="servicios" value="visita"> 🥣 Visitas a domicilio</label>
+        </div>
+        <p class="hint">Visita a domicilio: vas a la casa del dueño a dar comida y agua, limpiar el arenero y acompañar a la mascota.</p>
+      </fieldset>
+
+      <label class="field" data-para="hospedaje">
         <span>Precio por noche (CLP)</span>
-        <input name="precio" type="number" inputmode="numeric" required min="1000" max="200000" step="500" placeholder="15000">
+        <input name="precio" type="number" inputmode="numeric" min="1000" max="200000" step="500" placeholder="15000">
+      </label>
+
+      <label class="field" data-para="visita" hidden>
+        <span>Precio por visita (CLP)</span>
+        <input name="precioVisita" type="number" inputmode="numeric" min="1000" max="100000" step="500" placeholder="6000">
       </label>
 
       <label class="field">
