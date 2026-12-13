@@ -2,25 +2,33 @@
 
 Plataforma para conectar a dueños de mascotas con anfitriones que cuidan mascotas en su casa.
 
-## Líneas de negocio
+## Propuesta
 
-La idea es reunir todo lo de mascotas en un solo lugar:
+Todo para tu mascota en un solo lugar, en cuatro pilares:
 
-| Servicio | Estado |
-| --- | --- |
-| Alojamiento con anfitriones | MVP |
-| Adopción (refugios y fundaciones) | Próximamente |
-| Clínicas veterinarias | Próximamente |
-| Venta de alimentos y accesorios | Próximamente |
-| Paseo de mascotas | Próximamente |
-| Plazas con caniles | Próximamente |
+| Pilar | Servicios | Estado |
+| --- | --- | --- |
+| Cuidado | Hospedaje en casa de anfitrión · guardería de día · paseos | Hospedaje en el MVP |
+| Salud | Directorio de veterinarias ([`veterinarias.html`](mvp/veterinarias.html)) · ficha y recordatorio de vacunas | Directorio en el MVP |
+| Comunidad | Adopción con fundaciones · mascotas perdidas · mapa de plazas con caniles | Pronto |
+| Tienda | Alimentos y accesorios con despacho | Pronto |
+
+### Qué tomamos de otras plataformas (revisión de diciembre de 2026)
+
+- **Dogin y Petme (Chile):** anfitriones verificados y hospedaje sin jaulas, en una casa.
+- **Rover y similares:** fotos diarias, chat antes de reservar y reseñas.
+- **Tagy:** ficha de la mascota con recordatorio de vacunas.
+- **Regrésame:** red de mascotas perdidas.
+
+Lo que nadie junta todavía, y es nuestra diferencia: cuidado, salud, adopción, caniles y tienda en una sola app.
 
 ## MVP (fase 0)
 
 Prototipo estático en HTML, CSS y JavaScript, ubicado en [`mvp/`](mvp/). Incluye:
 
 - un carrusel publicitario en la portada;
-- una sección con todos los servicios del plan de negocios;
+- los servicios agrupados en cuatro pilares y una franja con lo que da confianza;
+- un directorio de clínicas veterinarias de Chile;
 - un buscador con filtro por lugar (sin importar tildes), fechas y tipo de mascota;
 - alojamientos de ejemplo;
 - experiencias de usuarios ficticias, filtrables por rol.

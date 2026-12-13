@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clínicas veterinarias de Chile · PetBnB</title>
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+  <header class="topbar">
+    <a href="./" class="logo" aria-label="PetBnB, recargar inicio">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 28s-11-7.2-11-15A6 6 0 0 1 16 9a6 6 0 0 1 11 4c0 7.8-11 15-11 15z"/></svg>
+      <span>petbnb</span>
+    </a>
+    <nav class="nav">
+      <a href="./#servicios">Servicios</a>
+      <a href="./#alojamientos">Alojamientos</a>
+      <a href="veterinarias.html" aria-current="page">Veterinarias</a>
+      <a href="./#experiencias">Experiencias</a>
+      <a href="#" class="btn btn-outline">Hazte anfitrión</a>
+      <a href="#" class="btn">Ingresar</a>
+    </nav>
+  </header>
+
+  <main class="section">
+    <h1 class="page-title">Clínicas veterinarias de Chile</h1>
+    <p class="notice">
+      Directorio referencial con datos públicos recopilados en diciembre de 2026.
+      PetBnB no tiene convenio con estas clínicas. <strong>Llama antes de ir</strong>, sobre todo en una urgencia,
+      para confirmar dirección y horario.
+    </p>
+
+    <form class="vet-filter" id="vetFilter" role="search">
+      <label>
+        <span>Buscar</span>
+        <input type="search" name="q" placeholder="Nombre, comuna o calle">
+      </label>
+      <label>
+        <span>Región</span>
+        <select name="region"></select>
+      </label>
+      <label class="check">
+        <input type="checkbox" name="h24">
+        Solo 24 horas
+      </label>
+    </form>
+
+    <p class="muted" id="vetCount" aria-live="polite"></p>
+    <div class="vets" id="vetList"></div>
+  </main>
+
+  <footer class="footer">
+    <p>© 2026 PetBnB · MVP de demostración</p>
+  </footer>
+
+  <script src="js/veterinarias.js"></script>
+</body>
+</html>
