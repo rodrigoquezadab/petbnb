@@ -10,15 +10,40 @@ const hoyISO = () => {
 };
 
 // ---------- Carrusel publicitario ----------
+// Imágenes optimizadas con scripts/optimizar_banner.py (originales en Imagenes/banner, no se publican).
+// Por cada nombre hay en img/banner/: <nombre>-360.webp, -560.webp, -1120.webp (según la altura en pantalla;
+// solo los que el original permite) y <nombre>-blur.webp. w = ancho de cada versión; r = ancho/alto.
+// Si cambias la primera imagen, actualiza también el preload del <head> de index.html.
 const ANUNCIOS = [
-  { src: 'img/san-bernardo.jpeg',    alt: 'Familia con su San Bernardo' },
-  { src: 'img/shiba.jpeg',           alt: 'Perro shiba inu' },
-  { src: 'img/orca.jpeg',            alt: 'Orca saltando en una piscina' },
-  { src: 'img/tigre-sofa.jpeg',      alt: 'Familia en el sofá junto a un tigre' },
-  { src: 'img/pinguinos.jpeg',       alt: 'Pingüinos en la mesa del comedor' },
-  { src: 'img/chimpance-piano.jpeg', alt: 'Chimpancé tocando piano' },
-  { src: 'img/tigre-jardin.jpeg',    alt: 'Tigre en el jardín con una familia' },
+  { img: 'gata-escritorio', r: 840 / 1120, w: { 360: 270, 560: 420, 1120: 840 },  alt: 'Gata tricolor descansando sobre un escritorio' },
+  { img: 'gata-ventana',    r: 1583 / 1120, w: { 360: 509, 560: 792, 1120: 1583 }, alt: 'Gata tricolor con collar mirando por la ventana' },
+  { img: 'gata-alfombra',   r: 630 / 1120, w: { 360: 202, 560: 315, 1120: 630 },  alt: 'Gata tricolor estirada sobre una alfombra' },
+  { img: 'san-bernardo',    r: 620 / 729,  w: { 360: 306, 560: 476, 1120: 620 },  alt: 'Familia con su San Bernardo' },
+  { img: 'shiba',           r: 658 / 455,  w: { 360: 521, 560: 658 },             alt: 'Perro shiba inu' },
+  { img: 'orca',            r: 750 / 631,  w: { 360: 428, 560: 666, 1120: 750 },  alt: 'Orca saltando en una piscina' },
+  { img: 'tigre-sofa',      r: 590 / 350,  w: { 360: 590 },                       alt: 'Familia en el sofá junto a un tigre' },
+  { img: 'pinguinos',       r: 566 / 360,  w: { 360: 566 },                       alt: 'Pingüinos en la mesa del comedor' },
+  { img: 'chimpance-piano', r: 634 / 413,  w: { 360: 553, 560: 634 },             alt: 'Chimpancé tocando piano' },
+  { img: 'tigre-jardin',    r: 590 / 525,  w: { 360: 405, 560: 590 },             alt: 'Tigre en el jardín con una familia' },
 ];
+
+// Modo ahorro de datos: lo activa el navegador (Save-Data, red 2G) o el usuario (botón del pie de página).
+// El <head> lo deja en <html data-ahorro="si|no"> antes de cargar nada.
+const ahorroDatos = () => document.documentElement.dataset.ahorro === 'si';
+
+// Atributos de <img>: mobile-first. Siempre parte por la versión de 360 px de alto; con datos normales
+// el navegador puede elegir una mayor según la pantalla. El ancho en pantalla es la altura del carrusel
+// (46vh en móvil, min(70vh, 560px) desde 761px; ver styles.css) * r, sin pasar el ancho de la ventana.
+function atributosImagen(a) {
+  const base = `img/banner/${esc(a.img)}`;
+  const niveles = Object.keys(a.w);
+  const medidas = `width="${a.w[360]}" height="${Math.round(a.w[360] / a.r)}"`;
+  if (ahorroDatos() || niveles.length === 1) return `src="${base}-360.webp" ${medidas}`;
+  const r = a.r.toFixed(4);
+  const srcset = niveles.map(n => `${base}-${n}.webp ${a.w[n]}w`).join(', ');
+  return `src="${base}-360.webp" srcset="${srcset}" ` +
+    `sizes="(min-width: 761px) min(100vw, calc(min(70vh, 560px) * ${r})), min(100vw, calc(46vh * ${r}))" ${medidas}`;
+}
 
 const INTERVALO_MS = 5000;
 
@@ -36,8 +61,8 @@ function iniciarCarrusel() {
     slide.setAttribute('role', 'group');
     slide.setAttribute('aria-label', `${i + 1} de ${ANUNCIOS.length}`);
     slide.innerHTML = `
-      <div class="slide-bg" style="background-image:url('${esc(a.src)}')"></div>
-      <img src="${esc(a.src)}" alt="${esc(a.alt)}" ${i === 0 ? '' : 'loading="lazy"'}>`;
+      <div class="slide-bg" style="background-image:url('img/banner/${esc(a.img)}-blur.webp')"></div>
+      <img ${atributosImagen(a)} alt="${esc(a.alt)}" decoding="async" ${i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'}>`;
     track.appendChild(slide);
 
     const dot = document.createElement('button');
@@ -47,8 +72,16 @@ function iniciarCarrusel() {
     dots.appendChild(dot);
   });
 
+  // Pide de inmediato la imagen del slide siguiente, para que no aparezca vacío al avanzar
+  const precargar = i => {
+    const img = track.children[(i + ANUNCIOS.length) % ANUNCIOS.length]?.querySelector('img');
+    if (img && !ahorroDatos()) img.loading = 'eager';
+  };
+
   function irA(i) {
     actual = (i + ANUNCIOS.length) % ANUNCIOS.length;
+    precargar(actual + 1);
+    precargar(actual - 1);
     track.style.transform = `translateX(-${actual * 100}%)`;
     [...dots.children].forEach((d, j) => j === actual ? d.setAttribute('aria-current', 'true') : d.removeAttribute('aria-current'));
   }
@@ -59,7 +92,8 @@ function iniciarCarrusel() {
   // No avanza solo si el usuario pidió reducir el movimiento
   function reiniciar() {
     pausar();
-    if (!sinMovimiento.matches) timer = setInterval(siguiente, INTERVALO_MS);
+    // Sin avance automático si se pidió menos movimiento o ahorro de datos (cada slide es una descarga)
+    if (!sinMovimiento.matches && !ahorroDatos()) timer = setInterval(siguiente, INTERVALO_MS);
   }
 
   document.getElementById('nextBtn').addEventListener('click', () => { siguiente(); reiniciar(); });
@@ -88,6 +122,16 @@ function iniciarCarrusel() {
     const dx = e.changedTouches[0].clientX - x0;
     if (Math.abs(dx) > 40) { dx < 0 ? siguiente() : anterior(); reiniciar(); }
     x0 = null;
+  });
+
+  // Al activar o desactivar el ahorro de datos, rehace las imágenes y el avance automático
+  document.addEventListener('ahorrocambio', () => {
+    [...track.children].forEach((slide, i) => {
+      const a = ANUNCIOS[i];
+      slide.querySelector('img').outerHTML =
+        `<img ${atributosImagen(a)} alt="${esc(a.alt)}" decoding="async" ${i === actual ? '' : 'loading="lazy"'}>`;
+    });
+    reiniciar();
   });
 
   irA(0);

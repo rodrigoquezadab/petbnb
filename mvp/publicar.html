@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Publica tu alojamiento · PetBnB</title>
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/styles.css">
+  <script>
+    // Preferencias antes de pintar: tema (oscuro por defecto) y ahorro de datos (navegador o elección guardada)
+    (function () {
+      var d = document.documentElement, c = navigator.connection, tema, ahorro;
+      try { tema = localStorage.getItem('tema'); ahorro = localStorage.getItem('ahorro'); } catch (e) {}
+      d.dataset.theme = tema || 'oscuro';
+      d.dataset.ahorro = ahorro || (c && (c.saveData || /2g/.test(c.effectiveType || '')) ? 'si' : 'no');
+    })();
+  </script>
+</head>
+<body>
+
+  <header class="topbar">
+    <a href="./" class="logo" aria-label="PetBnB, recargar inicio">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 28s-11-7.2-11-15A6 6 0 0 1 16 9a6 6 0 0 1 11 4c0 7.8-11 15-11 15z"/></svg>
+      <span>petbnb</span>
+    </a>
+    <nav class="nav" aria-label="Principal">
+      <a href="./#servicios">Servicios</a>
+      <a href="./#alojamientos">Alojamientos</a>
+      <a href="veterinarias.html">Veterinarias</a>
+      <a href="./#experiencias">Experiencias</a>
+    </nav>
+    <div class="actions">
+      <button type="button" class="theme-btn" id="themeBtn">🌙 Oscuro</button>
+      <a href="#" class="btn">Ingresar</a>
+    </div>
+  </header>
+
+  <main class="section form-page">
+    <h1 class="page-title">Publica tu alojamiento</h1>
+    <p class="muted">Solo lo esencial. Las fotos se achican en tu teléfono antes de subirlas, para gastar pocos datos.</p>
+
+    <form id="pubForm" class="pub" novalidate>
+      <fieldset>
+        <legend>Fotos <small>(hasta 3)</small></legend>
+        <label class="upload">
+          <input type="file" id="fotos" accept="image/*" multiple>
+          <span>📷 Elegir o tomar fotos</span>
+        </label>
+        <p class="hint" id="fotosInfo">Se guardan livianas y sin datos de ubicación.</p>
+        <ul class="thumbs" id="thumbs"></ul>
+      </fieldset>
+
+      <label class="field">
+        <span>Título</span>
+        <input name="titulo" required maxlength="60" placeholder="Ej: Casa con patio para perros" autocomplete="off">
+      </label>
+
+      <label class="field">
+        <span>Comuna</span>
+        <input name="comuna" required maxlength="40" placeholder="Ej: Ñuñoa" autocomplete="address-level2">
+      </label>
+
+      <fieldset>
+        <legend>¿Qué mascotas recibes?</legend>
+        <div class="chips-check">
+          <label><input type="checkbox" name="mascotas" value="perro"> Perro</label>
+          <label><input type="checkbox" name="mascotas" value="gato"> Gato</label>
+          <label><input type="checkbox" name="mascotas" value="ave"> Ave</label>
+          <label><input type="checkbox" name="mascotas" value="exotico"> Exótico</label>
+        </div>
+      </fieldset>
+
+      <label class="field">
+        <span>Precio por noche (CLP)</span>
+        <input name="precio" type="number" inputmode="numeric" required min="1000" max="200000" step="500" placeholder="15000">
+      </label>
+
+      <label class="field">
+        <span>Descripción breve <small id="descCount">0/280</small></span>
+        <textarea name="descripcion" rows="4" maxlength="280" placeholder="Cuéntales cómo es tu casa y cómo cuidas a las mascotas."></textarea>
+      </label>
+
+      <p class="error" id="pubError" role="alert" hidden></p>
+      <button type="submit" class="btn btn-search">Publicar</button>
+      <p class="hint">Tu borrador se guarda en este teléfono mientras escribes, por si se corta la conexión.</p>
+    </form>
+
+    <section class="pub-result" id="pubResult" hidden aria-live="polite"></section>
+  </main>
+
+  <footer class="footer">
+    <button type="button" class="ahorro-btn" id="ahorroBtn" aria-pressed="false">📶 Ahorro de datos</button>
+    <p>© 2026 PetBnB · MVP de demostración</p>
+  </footer>
+
+  <script src="js/preferencias.js"></script>
+  <script src="js/publicar.js"></script>
+</body>
+</html>
