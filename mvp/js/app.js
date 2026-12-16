@@ -3,11 +3,6 @@
 const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // Minúsculas y sin tildes, para que "vina" encuentre "Viña"
 const normalizar = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-// Fecha local en formato AAAA-MM-DD (el de <input type="date">)
-const hoyISO = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
 
 // ---------- Carrusel publicitario ----------
 // Imágenes optimizadas con scripts/optimizar_banner.py (originales en Imagenes/banner, no se publican).
@@ -138,78 +133,84 @@ function iniciarCarrusel() {
   reiniciar();
 }
 
-// ---------- Cuidadores ----------
-// Los datos están en js/datos-cuidadores.js
-
-// ¿El cuidador está libre entre ini y fin? (fechas AAAA-MM-DD, se comparan como texto)
-const disponible = (a, ini, fin) => !ini || !(a.ocupado || []).some(([o1, o2]) => ini <= o2 && fin >= o1);
+// ---------- Cuidadores (anuncios reales, aprobados, desde js/nube.js) ----------
+const SERVICIO_TXT = { hospedaje: '🏠 Hospedaje', visita: '🥣 Visita a domicilio' };
+const MASCOTA_TXT = { perro: 'Perro', gato: 'Gato', ave: 'Ave', exotico: 'Exótico' };
+let CUIDADORES = [];
 
 const clp = n => n.toLocaleString('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 });
+const enlaceWhatsapp = a => `https://wa.me/${encodeURIComponent(String(a.whatsapp).replace(/\D/g, ''))}?text=${encodeURIComponent(`Hola, vi tu anuncio «${a.titulo}» en PetBnB`)}`;
+const esMiniatura = v => /^data:image\/(webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(v || '');
 
 // servicio: el elegido en el buscador; sin filtro se muestra el precio de cada servicio que ofrece
 function renderCards(lista, servicio = '') {
   const cont = document.getElementById('cards');
   cont.innerHTML = lista.map(a => {
-    const precios = Object.entries(a.servicios)
+    const precios = Object.entries(a.servicios || {})
       .filter(([s]) => !servicio || s === servicio)
-      .map(([s, p]) => `<span class="price"><strong>${clp(p)}</strong> / ${s === 'visita' ? 'visita' : 'noche'}</span>`)
+      .map(([s, p]) => `<span class="price"><strong>${clp(Number(p))}</strong> / ${s === 'visita' ? 'visita' : 'noche'}</span>`)
       .join('');
     return `
     <article class="card">
-      <div class="card-img" style="background:${esc(a.color)}" aria-hidden="true">${esc(a.emoji)}</div>
+      ${esMiniatura(a.miniatura)
+        ? `<img class="card-foto" src="${a.miniatura}" alt="" loading="lazy" decoding="async">`
+        : '<div class="card-img" aria-hidden="true">🐾</div>'}
       <div class="card-body">
         <h3>${esc(a.titulo)}</h3>
         <p class="meta">${esc(a.comuna)}</p>
         <div class="tags">
-          ${Object.keys(a.servicios).map(s => `<span class="tag tag-servicio">${esc(SERVICIO_TXT[s])}</span>`).join('')}
-          ${a.mascotas.map(m => `<span class="tag">${esc(MASCOTA_TXT[m] || m)}</span>`).join('')}
+          ${Object.keys(a.servicios || {}).map(s => `<span class="tag tag-servicio">${esc(SERVICIO_TXT[s] || s)}</span>`).join('')}
+          ${(a.mascotas || []).map(m => `<span class="tag">${esc(MASCOTA_TXT[m] || m)}</span>`).join('')}
         </div>
-        ${a.servicios.visita && servicio !== 'hospedaje' ? '<p class="meta visita-detalle">La visita incluye comida, agua, arenero y compañía, con foto al terminar.</p>' : ''}
+        ${a.descripcion ? `<p class="meta">${esc(a.descripcion)}</p>` : ''}
+        ${a.servicios?.visita && servicio !== 'hospedaje' ? '<p class="meta visita-detalle">La visita incluye comida, agua, arenero y compañía.</p>' : ''}
         <div class="row">
           <div class="prices">${precios}</div>
-          <span aria-label="Nota ${a.nota.toFixed(1)} de 5">★ ${a.nota.toFixed(1)}</span>
+          <a class="btn btn-wsp" href="${esc(enlaceWhatsapp(a))}" target="_blank" rel="noopener">WhatsApp</a>
         </div>
       </div>
     </article>`;
-  }).join('') || '<p class="muted">No hay cuidadores con esos filtros.</p>';
+  }).join('');
+}
+
+// Sin resultados: mensaje y una invitación a publicar
+function sinCuidadores(texto) {
+  document.getElementById('cards').innerHTML = `
+    <div class="vacio">
+      <p>${esc(texto)}</p>
+      <a class="btn" href="publicar.html">Ofrece tus cuidados</a>
+    </div>`;
 }
 
 function iniciarBuscador() {
   const form = document.getElementById('searchForm');
   const info = document.getElementById('resultsInfo');
-  const desde = form.elements.desde;
-  const hasta = form.elements.hasta;
 
-  // No se puede llegar antes de hoy ni salir antes de llegar
-  desde.min = hoyISO();
-  hasta.min = desde.min;
-  const validarFechas = () => {
-    hasta.min = desde.value || desde.min;
-    hasta.setCustomValidity(desde.value && hasta.value && hasta.value < desde.value
-      ? 'La fecha "hasta" debe ser igual o posterior a "desde".' : '');
-  };
-  desde.addEventListener('change', validarFechas);
-  hasta.addEventListener('change', validarFechas);
-
-  form.addEventListener('submit', e => {
-    e.preventDefault();
-    validarFechas();
-    if (!form.reportValidity()) return;
+  const buscar = () => {
     const datos = new FormData(form);
     const lugar = normalizar((datos.get('lugar') || '').trim());
     const mascota = datos.get('mascota');
     const servicio = datos.get('servicio');
-    // Con una sola fecha se busca disponibilidad para ese día
-    const ini = datos.get('desde') || datos.get('hasta');
-    const fin = datos.get('hasta') || ini;
-    const res = ALOJAMIENTOS.filter(a =>
-      (!lugar || normalizar(a.comuna).includes(lugar)) &&
-      (!mascota || a.mascotas.includes(mascota)) &&
-      (!servicio || servicio in a.servicios) &&
-      disponible(a, ini, fin));
-    renderCards(res, servicio);
+    const res = CUIDADORES.filter(a =>
+      (!lugar || normalizar(`${a.comuna} ${a.region}`).includes(lugar)) &&
+      (!mascota || (a.mascotas || []).includes(mascota)) &&
+      (!servicio || servicio in (a.servicios || {})));
     const tipo = servicio === 'visita' ? 'para visitas a domicilio' : 'con hospedaje';
-    info.textContent = `${res.length} cuidador(es) ${tipo}${ini ? ', disponibles en esas fechas' : ''} · datos de ejemplo del MVP.`;
+    if (res.length) {
+      renderCards(res, servicio);
+      info.textContent = `${res.length} cuidador(es) ${tipo}.`;
+    } else {
+      sinCuidadores(CUIDADORES.length
+        ? 'No hay cuidadores con esos filtros todavía.'
+        : 'Todavía no hay cuidadores publicados. ¿Cuidas mascotas? Sé de los primeros.');
+      info.textContent = `0 cuidadores ${tipo}.`;
+    }
+    return res;
+  };
+
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    buscar();
     document.getElementById('alojamientos').scrollIntoView({ behavior: 'smooth' });
   });
 
@@ -219,57 +220,22 @@ function iniciarBuscador() {
     form.elements.servicio.value = a.dataset.servicio;
     form.requestSubmit();
   }));
-}
 
-// ---------- Experiencias de usuarios (ficticias) ----------
-const EXPERIENCIAS = [
-  { nombre: 'Camila Rojas', rol: 'huesped', comuna: 'Ñuñoa', mascota: '🐕 Toby, golden retriever', nota: 5, fecha: 'Octubre 2026', color: '#ff8a65',
-    texto: 'Me fui una semana al sur y todos los días recibí fotos de Toby jugando en el patio. Volvió feliz y cansado. Ya reservé para el verano.' },
-  { nombre: 'Matías Fuentes', rol: 'anfitrion', comuna: 'La Florida', mascota: 'Anfitrión hace 1 año', nota: 5, fecha: 'Septiembre 2026', color: '#4db6ac',
-    texto: 'Trabajo desde la casa y tengo patio grande. Con PetBnB gano un ingreso extra cuidando perros, y cada visita es distinta. Muy recomendable.' },
-  { nombre: 'Valentina Soto', rol: 'huesped', comuna: 'Viña del Mar', mascota: '🦜 Lola, cotorra', nota: 5, fecha: 'Agosto 2026', color: '#ba68c8',
-    texto: 'Nadie quería cuidar a mi cotorra. Encontré a una anfitriona que sabía de aves y me explicó todo antes de reservar. Un alivio total.' },
-  { nombre: 'Diego Muñoz', rol: 'huesped', comuna: 'Providencia', mascota: '🐈 Mishi y Pelusa, gatas', nota: 4, fecha: 'Julio 2026', color: '#64b5f6',
-    texto: 'Las gatas son tímidas y la anfitriona tuvo mucha paciencia. Le pongo 4 estrellas solo porque me costó coordinar el horario de entrega.' },
-  { nombre: 'Francisca Herrera', rol: 'anfitrion', comuna: 'Colina', mascota: 'Anfitriona hace 6 meses', nota: 5, fecha: 'Junio 2026', color: '#81c784',
-    texto: 'Tenemos una parcela y nos encantan los animales. El chat con los dueños antes de la estadía hace que todo sea transparente y seguro.' },
-  { nombre: 'Ignacio Paredes', rol: 'huesped', comuna: 'Concepción', mascota: '🐠 Acuario de agua salada', nota: 5, fecha: 'Mayo 2026', color: '#ffb74d',
-    texto: 'Pensé que era imposible dejar mi acuario a cargo de alguien. El anfitrión era experto en peces y me mandó los parámetros del agua cada día.' },
-];
-
-const ROL_TXT = { huesped: 'Dueño de mascota', anfitrion: 'Anfitrión' };
-const iniciales = n => n.split(' ').map(p => p[0]).slice(0, 2).join('');
-
-function renderExperiencias(filtro = '') {
-  const lista = EXPERIENCIAS.filter(e => !filtro || e.rol === filtro);
-  document.getElementById('reviews').innerHTML = lista.map(e => `
-    <article class="review">
-      <div class="review-head">
-        <div class="avatar" style="background:${esc(e.color)}" aria-hidden="true">${esc(iniciales(e.nombre))}</div>
-        <div>
-          <h3>${esc(e.nombre)}</h3>
-          <p>${esc(e.comuna)} · ${esc(e.fecha)}</p>
-        </div>
-      </div>
-      <div class="stars" role="img" aria-label="${e.nota} de 5 estrellas">${'★'.repeat(e.nota)}${'☆'.repeat(5 - e.nota)}</div>
-      <blockquote>“${esc(e.texto)}”</blockquote>
-      <div class="review-foot">
-        <span>${esc(e.mascota)}</span>
-        <span class="badge">${esc(ROL_TXT[e.rol])}</span>
-      </div>
-    </article>`).join('');
-}
-
-function iniciarFiltroExperiencias() {
-  const chips = document.querySelectorAll('.reviews-filter .chip');
-  chips.forEach(chip => chip.addEventListener('click', () => {
-    chips.forEach(c => c.setAttribute('aria-pressed', c === chip));
-    renderExperiencias(chip.dataset.filtro);
-  }));
+  // Carga inicial: todos los cuidadores aprobados
+  leerAnuncios().then(lista => {
+    CUIDADORES = lista;
+    if (lista.length) {
+      renderCards(lista);
+      info.textContent = `${lista.length} cuidador(es) publicados.`;
+    } else {
+      sinCuidadores('Todavía no hay cuidadores publicados. ¿Cuidas mascotas? Sé de los primeros.');
+      info.textContent = '';
+    }
+  }).catch(() => {
+    sinCuidadores('No pudimos cargar los cuidadores. Revisa tu conexión.');
+    info.textContent = '';
+  });
 }
 
 iniciarCarrusel();
-renderCards(ALOJAMIENTOS);
 iniciarBuscador();
-renderExperiencias();
-iniciarFiltroExperiencias();

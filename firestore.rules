@@ -1,0 +1,55 @@
+rules_version = '2';
+
+// Reglas de Firestore para PetBnB. Publícalas en: Consola de Firebase → Firestore → Reglas.
+// - Cualquiera puede leer los anuncios APROBADOS (los aprueba una persona cambiando estado a "aprobado").
+// - Para crear un anuncio hace falta una sesión (anónima basta), y nace "pendiente".
+// - Nadie puede editar ni borrar desde la app; se hace desde la consola.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /anuncios/{id} {
+      allow read: if resource.data.estado == 'aprobado';
+
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['titulo', 'comuna', 'region', 'lat', 'lng', 'mascotas', 'servicios',
+             'descripcion', 'whatsapp', 'miniatura', 'fotos', 'estado', 'uid', 'creado'])
+        && request.resource.data.estado == 'pendiente'
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.creado == request.time
+        && texto(request.resource.data.titulo, 3, 60)
+        && texto(request.resource.data.comuna, 2, 40)
+        && texto(request.resource.data.region, 2, 40)
+        && request.resource.data.lat is number && request.resource.data.lat > -57 && request.resource.data.lat < -17
+        && request.resource.data.lng is number && request.resource.data.lng > -110 && request.resource.data.lng < -66
+        && request.resource.data.mascotas is list && request.resource.data.mascotas.size() > 0
+        && request.resource.data.mascotas.hasOnly(['perro', 'gato', 'ave', 'exotico'])
+        && precios(request.resource.data.servicios)
+        && request.resource.data.descripcion is string && request.resource.data.descripcion.size() <= 280
+        && request.resource.data.whatsapp is string && request.resource.data.whatsapp.matches('^[+]569[0-9]{8}$')
+        && imagen(request.resource.data.miniatura, 40000)
+        && request.resource.data.fotos is list && request.resource.data.fotos.size() > 0 && request.resource.data.fotos.size() <= 3
+        && imagen(request.resource.data.fotos[0], 250000)
+        && (request.resource.data.fotos.size() < 2 || imagen(request.resource.data.fotos[1], 250000))
+        && (request.resource.data.fotos.size() < 3 || imagen(request.resource.data.fotos[2], 250000));
+
+      allow update, delete: if false;
+    }
+
+    function texto(v, min, max) {
+      return v is string && v.size() >= min && v.size() <= max;
+    }
+
+    function imagen(v, max) {
+      return v is string && v.size() <= max && v.matches('^data:image/(webp|jpeg);base64,.+');
+    }
+
+    function precio(v, max) {
+      return v is int && v >= 1000 && v <= max;
+    }
+
+    function precios(s) {
+      return s is map && s.size() > 0 && s.keys().hasOnly(['hospedaje', 'visita'])
+        && (!('hospedaje' in s) || precio(s.hospedaje, 200000))
+        && (!('visita' in s) || precio(s.visita, 100000));
+    }
+  }
+}

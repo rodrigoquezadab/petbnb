@@ -1,5 +1,5 @@
-// ---------- Publicar alojamiento: datos mínimos y fotos comprimidas en el teléfono ----------
-// En el MVP no hay servidor: al publicar se arma el envío y se muestra cuánto pesaría.
+// ---------- Ofrece tus cuidados: datos mínimos y fotos comprimidas en el teléfono ----------
+// Se guarda en Firestore (js/nube.js) con estado "pendiente" hasta que una persona lo aprueba.
 // Las fotos se redibujan en un canvas, lo que además elimina los metadatos (EXIF, ubicación GPS).
 
 const MAX_FOTOS = 3;
@@ -12,6 +12,7 @@ const info = document.getElementById('fotosInfo');
 const errorBox = document.getElementById('pubError');
 const resultado = document.getElementById('pubResult');
 const fotos = []; // { blob, url, original }
+let COMUNAS = []; // [nombre, región, lat, lng] de data/comunas.json (OpenStreetMap)
 
 const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const kb = n => n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
@@ -36,6 +37,26 @@ async function cargarImagen(file) {
 }
 
 const aBlob = (canvas, tipo, calidad) => new Promise(r => canvas.toBlob(r, tipo, calidad));
+const aDataURL = blob => new Promise((ok, falla) => {
+  const lector = new FileReader();
+  lector.onload = () => ok(lector.result);
+  lector.onerror = falla;
+  lector.readAsDataURL(blob);
+});
+
+// Miniatura para la lista de cuidadores (~15 KB): así la portada no descarga las fotos grandes
+async function miniatura(blob) {
+  const img = await cargarImagen(blob);
+  const escala = Math.min(1, 360 / img.width);
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(img.width * escala);
+  canvas.height = Math.round(img.height * escala);
+  canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+  img.close?.();
+  let b = await aBlob(canvas, 'image/webp', 0.6);
+  if (!b || b.type !== 'image/webp') b = await aBlob(canvas, 'image/jpeg', 0.6);
+  return aDataURL(b);
+}
 
 async function comprimir(file) {
   const { lado, calidad } = ajustes();
@@ -94,6 +115,21 @@ thumbs.addEventListener('click', e => {
   pintarFotos();
 });
 
+// Comunas reales: lista para autocompletar y ubicación aproximada (centro de la comuna)
+const normalizar = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const buscarComuna = nombre => COMUNAS.find(c => normalizar(c[0]) === normalizar(nombre));
+fetch('data/comunas.json').then(r => r.json()).then(lista => {
+  COMUNAS = lista;
+  document.getElementById('listaComunas').innerHTML = lista.map(c => `<option value="${esc(c[0])}">`).join('');
+}).catch(() => { /* sin lista: se avisa al publicar */ });
+
+// WhatsApp chileno: +569 y 8 dígitos (acepta espacios, guiones o sin +56)
+function normalizarWhatsapp(t) {
+  const d = t.replace(/\D/g, '');
+  const n = d.startsWith('569') ? d : d.length === 9 && d.startsWith('9') ? '56' + d : d.length === 8 ? '569' + d : d;
+  return /^569\d{8}$/.test(n) ? '+' + n : null;
+}
+
 // Muestra solo los precios de los servicios marcados
 function mostrarPrecios() {
   const elegidos = [...form.querySelectorAll('[name=servicios]:checked')].map(c => c.value);
@@ -118,6 +154,7 @@ function leerDatos() {
     precio: d.getAll('servicios').includes('hospedaje') ? Number(d.get('precio')) || null : null,
     precioVisita: d.getAll('servicios').includes('visita') ? Number(d.get('precioVisita')) || null : null,
     descripcion: (d.get('descripcion') || '').trim(),
+    whatsapp: (d.get('whatsapp') || '').trim(),
   };
 }
 form.addEventListener('input', () => {
@@ -132,23 +169,30 @@ try {
     form.elements.precioVisita.value = b.precioVisita || '';
     if (b.servicios?.length) form.querySelectorAll('[name=servicios]').forEach(c => { c.checked = b.servicios.includes(c.value); });
     form.elements.descripcion.value = b.descripcion || '';
+    form.elements.whatsapp.value = b.whatsapp || '';
     form.querySelectorAll('[name=mascotas]').forEach(c => { c.checked = (b.mascotas || []).includes(c.value); });
   }
 } catch { /* borrador dañado: se ignora */ }
 contar();
 mostrarPrecios();
 
-form.addEventListener('submit', e => {
+const boton = form.querySelector('[type=submit]');
+
+form.addEventListener('submit', async e => {
   e.preventDefault();
   const datos = leerDatos();
+  const comuna = buscarComuna(datos.comuna);
+  const whatsapp = normalizarWhatsapp(datos.whatsapp);
   const faltan = [];
   if (!fotos.length) faltan.push('al menos una foto');
-  if (!datos.titulo) faltan.push('el título');
-  if (!datos.comuna) faltan.push('la comuna');
+  if (datos.titulo.length < 3) faltan.push('el título');
+  if (!comuna) faltan.push(COMUNAS.length ? 'una comuna de la lista' : 'la comuna (revisa tu conexión)');
   if (!datos.mascotas.length) faltan.push('qué mascotas recibes');
   if (!datos.servicios.length) faltan.push('qué servicio ofreces');
   if (datos.servicios.includes('hospedaje') && (!datos.precio || datos.precio < 1000)) faltan.push('el precio por noche');
   if (datos.servicios.includes('visita') && (!datos.precioVisita || datos.precioVisita < 1000)) faltan.push('el precio por visita');
+  if (!whatsapp) faltan.push('un WhatsApp válido (+56 9 y 8 dígitos)');
+  if (!form.elements.acepto.checked) faltan.push('aceptar que se muestre tu WhatsApp');
   if (faltan.length) {
     errorBox.textContent = `Falta ${faltan.join(', ')}.`;
     errorBox.hidden = false;
@@ -156,24 +200,45 @@ form.addEventListener('submit', e => {
   }
   errorBox.hidden = true;
 
-  // Lo que se enviaría: un JSON chico + las fotos ya comprimidas
-  const json = JSON.stringify(datos);
-  const pesoFotos = fotos.reduce((s, f) => s + f.blob.size, 0);
-  const pesoOriginal = fotos.reduce((s, f) => s + f.original, 0) + json.length;
-  const total = pesoFotos + json.length;
-  const ahorroPct = Math.max(0, Math.round(100 - total * 100 / pesoOriginal));
+  if (!nubeActiva()) {
+    resultado.innerHTML = `
+      <h2>Todavía no recibimos anuncios</h2>
+      <p>La publicación se activa pronto. Tu borrador quedó guardado en este teléfono para cuando abramos.</p>`;
+    resultado.hidden = false;
+    resultado.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
 
-  resultado.innerHTML = `
-    <h2>¡Listo para publicar!</h2>
-    <p>Se enviarían <strong>${kb(total)}</strong> en vez de ${kb(pesoOriginal)}: <strong>${ahorroPct}% menos datos</strong>.</p>
-    <ul class="pub-summary">
-      <li><strong>${esc(datos.titulo)}</strong> · ${esc(datos.comuna)}</li>
-      <li>${datos.mascotas.map(m => esc(MASCOTA_TXT[m] || m)).join(', ')}</li>
-      ${datos.precio ? `<li>🏠 Hospedaje: $${datos.precio.toLocaleString('es-CL')} / noche</li>` : ''}
-      ${datos.precioVisita ? `<li>🥣 Visita a domicilio: $${datos.precioVisita.toLocaleString('es-CL')} / visita</li>` : ''}
-      <li>${fotos.length} foto(s) · ${kb(pesoFotos)}</li>
-    </ul>
-    <p class="hint">Es un MVP de demostración: todavía no se envía a ningún servidor.</p>`;
+  boton.disabled = true;
+  boton.textContent = 'Enviando…';
+  try {
+    const servicios = {};
+    if (datos.precio) servicios.hospedaje = Math.round(datos.precio);
+    if (datos.precioVisita) servicios.visita = Math.round(datos.precioVisita);
+    const anuncio = {
+      titulo: datos.titulo, comuna: comuna[0], region: comuna[1], lat: comuna[2], lng: comuna[3],
+      mascotas: datos.mascotas, servicios, descripcion: datos.descripcion, whatsapp,
+      miniatura: await miniatura(fotos[0].blob),
+      fotos: await Promise.all(fotos.map(f => aDataURL(f.blob))),
+    };
+    const peso = JSON.stringify(anuncio).length;
+    await publicarAnuncio(anuncio);
+    try { localStorage.removeItem(BORRADOR); } catch { /* sin almacenamiento */ }
+    resultado.innerHTML = `
+      <h2>¡Recibimos tu anuncio!</h2>
+      <p>Lo revisamos y aparecerá en PetBnB cuando esté aprobado. Se enviaron <strong>${kb(peso)}</strong>.</p>
+      <ul class="pub-summary">
+        <li><strong>${esc(anuncio.titulo)}</strong> · ${esc(anuncio.comuna)}</li>
+        ${servicios.hospedaje ? `<li>🏠 Hospedaje: $${servicios.hospedaje.toLocaleString('es-CL')} / noche</li>` : ''}
+        ${servicios.visita ? `<li>🥣 Visita a domicilio: $${servicios.visita.toLocaleString('es-CL')} / visita</li>` : ''}
+      </ul>`;
+    form.hidden = true;
+  } catch {
+    resultado.innerHTML = '<h2>No se pudo enviar</h2><p>Revisa tu conexión e inténtalo de nuevo. Tu borrador sigue guardado.</p>';
+  } finally {
+    boton.disabled = false;
+    boton.textContent = 'Publicar';
+  }
   resultado.hidden = false;
   resultado.scrollIntoView({ behavior: 'smooth', block: 'start' });
 });

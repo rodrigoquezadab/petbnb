@@ -28,7 +28,6 @@
       <a href="mapa.html">Mapa</a>
       <a href="./#alojamientos">Cuidadores</a>
       <a href="veterinarias.html">Veterinarias</a>
-      <a href="./#experiencias">Experiencias</a>
     </nav>
     <div class="actions">
       <button type="button" class="theme-btn" id="themeBtn">🌙 Oscuro</button>
@@ -58,7 +57,9 @@
 
       <label class="field">
         <span>Comuna</span>
-        <input name="comuna" required maxlength="40" placeholder="Ej: Ñuñoa" autocomplete="address-level2">
+        <input name="comuna" required maxlength="40" placeholder="Ej: Ñuñoa" autocomplete="off" list="listaComunas">
+        <datalist id="listaComunas"></datalist>
+        <small class="hint">En el mapa apareces en el centro de tu comuna, nunca en tu dirección.</small>
       </label>
 
       <fieldset>
@@ -95,6 +96,16 @@
         <textarea name="descripcion" rows="4" maxlength="280" placeholder="Cuéntales cómo es tu casa y cómo cuidas a las mascotas."></textarea>
       </label>
 
+      <label class="field">
+        <span>WhatsApp</span>
+        <input name="whatsapp" type="tel" inputmode="tel" required maxlength="16" placeholder="+56 9 1234 5678" autocomplete="tel">
+      </label>
+      <label class="check-line">
+        <input type="checkbox" name="acepto" required>
+        <span>Acepto que mi WhatsApp se muestre en el anuncio para que los dueños me escriban.</span>
+      </label>
+      <p class="hint">Revisamos cada anuncio antes de publicarlo.</p>
+
       <p class="error" id="pubError" role="alert" hidden></p>
       <button type="submit" class="btn btn-search">Publicar</button>
       <p class="hint">Tu borrador se guarda en este teléfono mientras escribes, por si se corta la conexión.</p>
@@ -109,6 +120,8 @@
   </footer>
 
   <script src="js/preferencias.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/nube.js"></script>
   <script src="js/publicar.js"></script>
 </body>
 </html>

@@ -10,8 +10,8 @@ Todo para tu mascota en un solo lugar, en cuatro pilares:
 | --- | --- | --- |
 | Cuidado | Hospedaje en casa de anfitrión · visitas a domicilio (comida, agua, arenero y compañía) · guardería de día · paseos | Hospedaje y visitas en el MVP |
 | Salud | Directorio de veterinarias ([`veterinarias.html`](mvp/veterinarias.html)) · ficha y recordatorio de vacunas | Directorio en el MVP |
-| Mapa | Cuidadores y veterinarias con filtros ([`mapa.html`](mvp/mapa.html)); después, caniles y adopción | En el MVP |
-| Comunidad | Adopción con fundaciones · mascotas perdidas · mapa de plazas con caniles | Pronto |
+| Mapa | Cuidadores, veterinarias, caniles, tiendas y refugios con filtros ([`mapa.html`](mvp/mapa.html)) | En el MVP |
+| Comunidad | Adopción con fundaciones · mascotas perdidas · mapa de plazas con caniles | Caniles en el mapa; el resto, pronto |
 | Tienda | Alimentos y accesorios con despacho | Pronto |
 
 ### Qué tomamos de otras plataformas (revisión de diciembre de 2026)
@@ -34,11 +34,17 @@ Prototipo estático en HTML, CSS y JavaScript, ubicado en [`mvp/`](mvp/). Incluy
 - una página para ofrecer cuidados ([`publicar.html`](mvp/publicar.html)): hospedaje y/o visitas a domicilio, con datos mínimos y fotos comprimidas en el teléfono;
 - un mapa de servicios ([`mapa.html`](mvp/mapa.html)) con filtros por servicio, región, mascota y veterinarias 24 h;
 - modo de ahorro de datos (botón en el pie de página);
-- un buscador por servicio (hospedaje o visita a domicilio), lugar (sin importar tildes), fechas y tipo de mascota;
-- alojamientos de ejemplo;
-- experiencias de usuarios ficticias, filtrables por rol.
+- un buscador de cuidadores por servicio (hospedaje o visita a domicilio), comuna (sin importar tildes) y tipo de mascota.
 
-El buscador filtra sobre datos de ejemplo escritos en el JavaScript. No hay backend.
+### Datos reales
+
+El sitio no muestra datos inventados.
+
+| Datos | Fuente |
+| --- | --- |
+| Cuidadores | Los anuncios que publican los propios cuidadores en «Ofrece tus cuidados». Se guardan en Firebase (Firestore) y aparecen solo cuando una persona los aprueba. Para activarlo, sigue [`docs/FIREBASE.md`](docs/FIREBASE.md). Mientras `mvp/js/config.js` esté vacío, la portada invita a publicar. |
+| Veterinarias | Un directorio revisado de 23 clínicas, con su fuente, en `mvp/js/datos-veterinarias.js`. En el mapa se suman las de OpenStreetMap. |
+| Caniles, tiendas, refugios y comunas | OpenStreetMap, en `mvp/data/`. Se actualizan con `python scripts/actualizar_osm.py` (Overpass, 1 a 3 minutos). Licencia ODbL: hay que mencionar a OpenStreetMap donde se muestren. |
 
 ### Ejecutar en local
 
@@ -58,8 +64,8 @@ El sitio se diseña primero para celular: el CSS base es el del teléfono y solo
 ### Mapa
 
 - Usa [Leaflet](https://leafletjs.com/) 1.9.4 desde unpkg (con verificación SRI) y mosaicos de OpenStreetMap. Solo se descarga al abrir el mapa; con ahorro de datos, solo si el usuario lo pide. La lista bajo el mapa funciona siempre.
-- Los datos están en `mvp/js/datos-cuidadores.js` y `mvp/js/datos-veterinarias.js`, que comparten el mapa, el buscador y el directorio.
-- **Cuidadores:** se muestran en el centro de su comuna, a propósito, para no revelar su casa.
+- Cada capa (cuidadores, veterinarias, caniles, tiendas, refugios) se descarga solo cuando se activa. Los puntos de OpenStreetMap se dibujan en canvas, para que cientos de lugares no traben el teléfono. La lista muestra lo que está a la vista en el mapa.
+- **Cuidadores:** se muestran en el centro de su comuna (de `data/comunas.json`), a propósito, para no revelar su casa.
 - **Veterinarias:** geocodificadas con OpenStreetMap (Nominatim). El campo `ubic` indica si la ubicación es exacta, solo de la calle o de la comuna.
 - **Antes de lanzar:** los mosaicos de `tile.openstreetmap.org` no están pensados para apps con mucho tráfico. Para producción hay que usar un proveedor de mosaicos con plan propio.
 

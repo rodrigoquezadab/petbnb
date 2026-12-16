@@ -28,7 +28,6 @@
       <a href="mapa.html" aria-current="page">Mapa</a>
       <a href="./#alojamientos">Cuidadores</a>
       <a href="veterinarias.html">Veterinarias</a>
-      <a href="./#experiencias">Experiencias</a>
     </nav>
     <div class="actions">
       <button type="button" class="theme-btn" id="themeBtn">🌙 Oscuro</button>
@@ -45,6 +44,9 @@
         <button type="button" class="chip" data-capa="hospedaje" aria-pressed="true">🏠 Hospedaje</button>
         <button type="button" class="chip" data-capa="visita" aria-pressed="true">🥣 Visitas</button>
         <button type="button" class="chip" data-capa="vet" aria-pressed="true">🩺 Veterinarias</button>
+        <button type="button" class="chip" data-capa="caniles" aria-pressed="true">🌳 Caniles</button>
+        <button type="button" class="chip" data-capa="tiendas" aria-pressed="false">🛍️ Tiendas</button>
+        <button type="button" class="chip" data-capa="refugios" aria-pressed="false">🐶 Refugios</button>
       </div>
       <div class="map-filters-row">
         <label>
@@ -82,8 +84,10 @@
     </div>
 
     <p class="hint mapa-nota">
-      Los cuidadores aparecen en el centro de su comuna, no en su casa. Las veterinarias, en su dirección
-      según OpenStreetMap; si es aproximada, se indica. Llama antes de ir.
+      Veterinarias, caniles, tiendas y refugios: datos abiertos © colaboradores de
+      <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL),
+      más nuestro directorio revisado de veterinarias. Pueden estar incompletos o desactualizados: llama antes de ir.
+      Los cuidadores aparecen en el centro de su comuna, nunca en su casa.
     </p>
   </main>
 
@@ -93,7 +97,8 @@
   </footer>
 
   <script src="js/preferencias.js"></script>
-  <script src="js/datos-cuidadores.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/nube.js"></script>
   <script src="js/datos-veterinarias.js"></script>
   <script src="js/mapa.js"></script>
 </body>

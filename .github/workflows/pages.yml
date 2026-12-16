@@ -27,7 +27,7 @@ jobs:
       - name: Preparar sitio (sin el servidor local)
         run: |
           mkdir _site
-          cp -r mvp/*.html mvp/css mvp/js mvp/img _site/
+          cp -r mvp/*.html mvp/css mvp/js mvp/img mvp/data _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
